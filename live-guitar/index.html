@@ -1,0 +1,32 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Guitar Analyzer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="container">
+        <h1>Live Guitar Analyzer</h1>
+        <p>Milestone 1 — Microphone input test</p>
+
+        <div class="controls">
+            <button id="startBtn">Start Microphone</button>
+            <button id="stopBtn" disabled>Stop</button>
+        </div>
+
+        <h2 id="status">Microphone stopped</h2>
+
+        <div class="meter">
+            <div id="levelBar"></div>
+        </div>
+
+        <p>Input level: <span id="levelValue">0%</span></p>
+        <p id="message">Press Start Microphone to begin.</p>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>

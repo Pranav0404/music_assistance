@@ -9,3 +9,12 @@ __pycache__/
 
 # VS Code settings
 .vscode/
+
+# Ignore user uploads and processed files
+live-guitar/backend/uploads/
+live-guitar/backend/processed/
+
+# Ignore audio/media files just in case
+*.wav
+*.mp3
+*.png

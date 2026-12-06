@@ -1,32 +1,65 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Live Guitar Analyzer</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
     <main class="container">
-        <h1>Live Guitar Analyzer</h1>
-        <p>Milestone 1 — Microphone input test</p>
+      <h1>Live Guitar Analyzer</h1>
+      <p>Milestone 1 — Microphone input test</p>
 
-        <div class="controls">
-            <button id="startBtn">Start Microphone</button>
-            <button id="stopBtn" disabled>Stop</button>
-        </div>
+      <div class="controls">
+        <button id="startBtn">Start Microphone</button>
+        <button id="stopBtn" disabled>Stop</button>
+      </div>
 
-        <h2 id="status">Microphone stopped</h2>
+      <h2 id="status">Microphone stopped</h2>
 
-        <div class="meter">
-            <div id="levelBar"></div>
-        </div>
+      <div class="meter">
+        <div id="levelBar"></div>
+      </div>
 
-        <p>Input level: <span id="levelValue">0%</span></p>
-        <p id="message">Press Start Microphone to begin.</p>
+      <p>Input level: <span id="levelValue">0%</span></p>
+      <p id="message">Press Start Microphone to begin.</p>
+
+      <section class="pitch-display">
+        <h2>Live Pitch Detection</h2>
+
+        <h1 id="noteDisplay">--</h1>
+
+        <p>
+          Frequency:
+          <span id="frequencyDisplay">--</span> Hz
+        </p>
+
+        <p>
+          Tuning deviation:
+          <span id="centsDisplay">--</span>
+        </p>
+
+        <p>
+          Detection confidence:
+          <span id="confidenceDisplay">--</span>
+        </p>
+      </section>
+
+      <section class="history-display">
+        <h2>Note History</h2>
+
+        <p id="historyCount">Notes detected: 0</p>
+
+        <ol id="noteHistory">
+          <li>No notes detected yet</li>
+        </ol>
+
+        <button id="clearHistoryBtn">Clear History</button>
+      </section>
     </main>
 
     <script src="app.js"></script>
-</body>
+    <script src="pitch.js"></script>
+  </body>
 </html>

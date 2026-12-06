@@ -6,16 +6,79 @@ const messageText = document.getElementById("message");
 const levelBar = document.getElementById("levelBar");
 const levelValue = document.getElementById("levelValue");
 
+const noteDisplay = document.getElementById("noteDisplay");
+const frequencyDisplay = document.getElementById("frequencyDisplay");
+const centsDisplay = document.getElementById("centsDisplay");
+const confidenceDisplay = document.getElementById("confidenceDisplay");
+const noteHistoryElement = document.getElementById("noteHistory");
+const historyCountElement = document.getElementById("historyCount");
+const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+let noteHistory = [];
+let currentNote = null;
+let lastNoteDetectedAt = 0;
+
+const MAX_HISTORY = 30;
+const NOTE_RELEASE_MS = 250;
+
 let audioContext = null;
 let analyser = null;
 let microphone = null;
 let mediaStream = null;
 let animationId = null;
+let lastAnalysisTime = 0;
+
+function addNoteToHistory(note, frequency) {
+  const entry = {
+    note: note,
+    frequency: frequency,
+    time: new Date().toLocaleTimeString(),
+  };
+
+  noteHistory.push(entry);
+
+  // Keep only the most recent 30 notes
+  if (noteHistory.length > MAX_HISTORY) {
+    noteHistory.shift();
+  }
+
+  renderNoteHistory();
+}
+
+function renderNoteHistory() {
+  noteHistoryElement.innerHTML = "";
+
+  historyCountElement.textContent = `Notes detected: ${noteHistory.length}`;
+
+  if (noteHistory.length === 0) {
+    noteHistoryElement.innerHTML = "<li>No notes detected yet</li>";
+
+    return;
+  }
+
+  // Display newest note first
+  const reversedHistory = [...noteHistory].reverse();
+
+  reversedHistory.forEach((entry) => {
+    const listItem = document.createElement("li");
+
+    listItem.textContent = `${entry.note} — ${entry.frequency.toFixed(2)} Hz — ${entry.time}`;
+
+    noteHistoryElement.appendChild(listItem);
+  });
+}
+
+function clearNoteHistory() {
+  noteHistory = [];
+  currentNote = null;
+  lastNoteDetectedAt = 0;
+
+  renderNoteHistory();
+}
 
 async function startMicrophone() {
   try {
     console.clear();
-    console.log("Requesting microphone access...");
 
     mediaStream = await navigator.mediaDevices.getUserMedia({
       audio: {
@@ -25,73 +88,92 @@ async function startMicrophone() {
       },
     });
 
-    console.log("Microphone access granted.");
-    console.log("Audio tracks:", mediaStream.getAudioTracks());
-
     audioContext = new AudioContext();
-
-    // Explicitly resume the audio context
     await audioContext.resume();
-
-    console.log("Audio context state:", audioContext.state);
-    console.log("Sample rate:", audioContext.sampleRate);
 
     analyser = audioContext.createAnalyser();
     analyser.fftSize = 4096;
     analyser.smoothingTimeConstant = 0;
 
     microphone = audioContext.createMediaStreamSource(mediaStream);
-
-    // Connect the microphone to the analyser
     microphone.connect(analyser);
 
     const buffer = new Float32Array(analyser.fftSize);
 
     statusText.textContent = "Microphone active";
-    messageText.textContent = "Play your guitar or speak near the microphone.";
+    messageText.textContent = "Play one guitar string at a time.";
 
     startBtn.disabled = true;
     stopBtn.disabled = false;
 
-    function monitorAudio() {
+    function monitorAudio(timestamp) {
       analyser.getFloatTimeDomainData(buffer);
 
+      // Calculate input level
       let sum = 0;
-      let peak = 0;
 
       for (let i = 0; i < buffer.length; i++) {
-        const sample = buffer[i];
-
-        sum += sample * sample;
-
-        peak = Math.max(peak, Math.abs(sample));
+        sum += buffer[i] * buffer[i];
       }
 
       const rms = Math.sqrt(sum / buffer.length);
 
-      // Convert RMS to decibels
       const db = rms > 0 ? 20 * Math.log10(rms) : -Infinity;
 
-      // Display an easier-to-read relative meter
-      const percentage = Math.min(Math.max(rms * 1000, 0), 100);
+      const percentage = Math.min(rms * 1000, 100);
 
       levelBar.style.width = percentage + "%";
-      levelValue.textContent = `${percentage.toFixed(2)}% | ${db.toFixed(1)} dB`;
+      levelValue.textContent = `${percentage.toFixed(2)}% | ${db.toFixed(1)} dBFS`;
 
-      // Diagnostic output
-      console.log(
-        "RMS:",
-        rms.toFixed(5),
-        "Peak:",
-        peak.toFixed(5),
-        "dB:",
-        db.toFixed(2),
-      );
+      // Analyse pitch approximately every 80 milliseconds
+      if (timestamp - lastAnalysisTime >= 80) {
+        lastAnalysisTime = timestamp;
+
+        const pitchResult = detectPitch(buffer, audioContext.sampleRate);
+
+        if (pitchResult) {
+          const note = frequencyToNote(pitchResult.frequency);
+
+          // Update the last time a valid note was detected
+          lastNoteDetectedAt = timestamp;
+
+          // Add a note only when the detected note changes
+          if (note.name !== currentNote) {
+            currentNote = note.name;
+
+            addNoteToHistory(note.name, pitchResult.frequency);
+          }
+
+          noteDisplay.textContent = note.name;
+
+          frequencyDisplay.textContent = pitchResult.frequency.toFixed(2);
+
+          centsDisplay.textContent = `${note.cents >= 0 ? "+" : ""}${note.cents.toFixed(1)} cents`;
+
+          confidenceDisplay.textContent = `${(pitchResult.confidence * 100).toFixed(1)}%`;
+
+          messageText.textContent = "Note detected";
+        } else {
+          // Don't immediately reset the note.
+          // Wait briefly for the string to stop ringing.
+
+          if (timestamp - lastNoteDetectedAt > NOTE_RELEASE_MS) {
+            currentNote = null;
+
+            noteDisplay.textContent = "--";
+            frequencyDisplay.textContent = "--";
+            centsDisplay.textContent = "--";
+            confidenceDisplay.textContent = "--";
+
+            messageText.textContent = "Listening for a clear guitar note...";
+          }
+        }
+      }
 
       animationId = requestAnimationFrame(monitorAudio);
     }
 
-    monitorAudio();
+    monitorAudio(performance.now());
   } catch (error) {
     console.error("Microphone error:", error);
 
@@ -126,6 +208,11 @@ async function stopMicrophone() {
   levelBar.style.width = "0%";
   levelValue.textContent = "0%";
 
+  noteDisplay.textContent = "--";
+  frequencyDisplay.textContent = "--";
+  centsDisplay.textContent = "--";
+  confidenceDisplay.textContent = "--";
+
   statusText.textContent = "Microphone stopped";
   messageText.textContent = "Press Start Microphone to begin.";
 
@@ -135,3 +222,4 @@ async function stopMicrophone() {
 
 startBtn.addEventListener("click", startMicrophone);
 stopBtn.addEventListener("click", stopMicrophone);
+clearHistoryBtn.addEventListener("click", clearNoteHistory);

@@ -3,28 +3,77 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Live Guitar Analyzer</title>
+    <title>AI Music Mentor - Guitar Analyzer</title>
     <link rel="stylesheet" href="style.css" />
   </head>
+
   <body>
     <main class="container">
-      <h1>Live Guitar Analyzer</h1>
-      <p>Milestone 1 — Microphone input test</p>
+      <header class="page-header">
+        <h1>AI Music Mentor</h1>
+        <p>Acoustic Guitar Audio Analyzer</p>
+      </header>
 
-      <div class="controls">
-        <button id="startBtn">Start Microphone</button>
-        <button id="stopBtn" disabled>Stop</button>
-      </div>
+      <!-- AUDIO FILE UPLOAD -->
+      <section class="upload-section">
+        <h2>Upload Guitar Recording</h2>
 
-      <h2 id="status">Microphone stopped</h2>
+        <p class="section-description">
+          Upload an acoustic guitar recording in MP3 or WAV format.
+        </p>
 
-      <div class="meter">
-        <div id="levelBar"></div>
-      </div>
+        <div class="upload-controls">
+          <input
+            type="file"
+            id="audioFile"
+            accept=".mp3,.wav,audio/mpeg,audio/wav"
+          />
 
-      <p>Input level: <span id="levelValue">0%</span></p>
-      <p id="message">Press Start Microphone to begin.</p>
+          <button id="uploadBtn">Upload Audio</button>
+        </div>
 
+        <p id="selectedFile">No file selected</p>
+
+        <div class="upload-progress-container">
+          <div id="uploadProgress"></div>
+        </div>
+
+        <p id="uploadStatus">Select an audio file to begin.</p>
+
+        <div id="uploadResult" class="upload-result hidden">
+          <h3>Upload Details</h3>
+          <p>Original filename: <span id="originalFilename">--</span></p>
+          <p>Stored filename: <span id="storedFilename">--</span></p>
+          <p>File size: <span id="fileSize">--</span></p>
+          <p>Format: <span id="fileFormat">--</span></p>
+        </div>
+      </section>
+
+      <!-- MICROPHONE INPUT -->
+      <section class="microphone-section">
+        <h2>Live Microphone Analysis</h2>
+
+        <p class="section-description">
+          Play one guitar string at a time to test live pitch detection.
+        </p>
+
+        <div class="controls">
+          <button id="startBtn">Start Microphone</button>
+          <button id="stopBtn" disabled>Stop</button>
+        </div>
+
+        <h3 id="status">Microphone stopped</h3>
+
+        <div class="meter">
+          <div id="levelBar"></div>
+        </div>
+
+        <p>Input level: <span id="levelValue">0%</span></p>
+
+        <p id="message">Press Start Microphone to begin.</p>
+      </section>
+
+      <!-- PITCH DETECTION -->
       <section class="pitch-display">
         <h2>Live Pitch Detection</h2>
 
@@ -46,6 +95,7 @@
         </p>
       </section>
 
+      <!-- NOTE HISTORY -->
       <section class="history-display">
         <h2>Note History</h2>
 
@@ -59,7 +109,7 @@
       </section>
     </main>
 
-    <script src="app.js"></script>
     <script src="pitch.js"></script>
+    <script src="app.js"></script>
   </body>
 </html>

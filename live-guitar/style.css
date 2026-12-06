@@ -1,3 +1,11 @@
+/* ==========================================
+   GLOBAL STYLES
+========================================== */
+
+* {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
   font-family: Arial, sans-serif;
@@ -6,15 +14,51 @@ body {
 }
 
 .container {
-  max-width: 600px;
-  margin: 100px auto;
-  padding: 30px;
+  max-width: 700px;
+  margin: 60px auto;
+  padding: 25px;
   text-align: center;
 }
 
-.controls {
-  margin: 30px 0;
+.page-header {
+  margin-bottom: 35px;
 }
+
+.page-header h1 {
+  font-size: 34px;
+  margin-bottom: 8px;
+}
+
+.page-header p {
+  color: #aab3c2;
+}
+
+/* ==========================================
+   COMMON SECTION STYLES
+========================================== */
+
+.upload-section,
+.microphone-section,
+.pitch-display,
+.history-display {
+  margin-top: 25px;
+  padding: 25px;
+  background: #1c2330;
+  border-radius: 12px;
+}
+
+h2 {
+  margin-top: 0;
+}
+
+.section-description {
+  color: #aab3c2;
+  line-height: 1.5;
+}
+
+/* ==========================================
+   BUTTONS
+========================================== */
 
 button {
   padding: 12px 20px;
@@ -22,9 +66,21 @@ button {
   border: none;
   border-radius: 6px;
   cursor: pointer;
+  font-size: 14px;
+  transition: opacity 0.2s;
 }
 
-#startBtn {
+button:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+#startBtn,
+#uploadBtn {
   background: #2685e8;
   color: white;
 }
@@ -32,6 +88,104 @@ button {
 #stopBtn {
   background: #555;
   color: white;
+}
+
+#clearHistoryBtn {
+  background: #dc4545;
+  color: white;
+  margin-top: 15px;
+}
+
+/* ==========================================
+   AUDIO UPLOAD
+========================================== */
+
+.upload-controls {
+  margin: 25px 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+#audioFile {
+  max-width: 100%;
+  color: #c5cbd5;
+  padding: 10px;
+  background: #303744;
+  border-radius: 6px;
+}
+
+#selectedFile {
+  color: #c5cbd5;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.upload-progress-container {
+  width: 100%;
+  height: 12px;
+  margin-top: 20px;
+  background: #303744;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+#uploadProgress {
+  width: 0%;
+  height: 100%;
+  background: #35c979;
+  transition: width 0.3s ease;
+}
+
+#uploadStatus {
+  color: #aab3c2;
+  margin-top: 15px;
+  overflow-wrap: anywhere;
+}
+
+.upload-result {
+  margin-top: 25px;
+  padding: 15px;
+  background: #252f3e;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.upload-result h3 {
+  color: #35c979;
+  text-align: center;
+}
+
+.upload-result p {
+  color: #c5cbd5;
+  overflow-wrap: anywhere;
+}
+
+.upload-result span {
+  color: white;
+  font-weight: bold;
+}
+
+.hidden {
+  display: none;
+}
+
+/* ==========================================
+   MICROPHONE INPUT
+========================================== */
+
+.controls {
+  margin: 25px 0;
+}
+
+#status {
+  color: #35c979;
+}
+
+#message {
+  color: #aab3c2;
 }
 
 .meter {
@@ -50,20 +204,9 @@ button {
   transition: width 0.08s;
 }
 
-#status {
-  color: #35c979;
-}
-
-#message {
-  color: #aab3c2;
-}
-
-.pitch-display {
-  margin-top: 40px;
-  padding: 25px;
-  background: #1c2330;
-  border-radius: 12px;
-}
+/* ==========================================
+   PITCH DISPLAY
+========================================== */
 
 #noteDisplay {
   font-size: 64px;
@@ -76,12 +219,9 @@ button {
   color: #c5cbd5;
 }
 
-.history-display {
-  margin-top: 25px;
-  padding: 25px;
-  background: #1c2330;
-  border-radius: 12px;
-}
+/* ==========================================
+   NOTE HISTORY
+========================================== */
 
 #noteHistory {
   padding-left: 25px;
@@ -95,8 +235,36 @@ button {
   border-radius: 5px;
 }
 
-#clearHistoryBtn {
-  background: #dc4545;
-  color: white;
-  margin-top: 15px;
+/* ==========================================
+   RESPONSIVE DESIGN
+========================================== */
+
+@media (max-width: 600px) {
+  .container {
+    margin: 20px auto;
+    padding: 15px;
+  }
+
+  .page-header h1 {
+    font-size: 28px;
+  }
+
+  .upload-section,
+  .microphone-section,
+  .pitch-display,
+  .history-display {
+    padding: 18px;
+  }
+
+  .upload-controls {
+    flex-direction: column;
+  }
+
+  #audioFile {
+    width: 100%;
+  }
+
+  #noteDisplay {
+    font-size: 52px;
+  }
 }

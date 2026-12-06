@@ -1,3 +1,8 @@
+// ==========================================
+// DOM ELEMENTS
+// ==========================================
+
+// Microphone controls
 const startBtn = document.getElementById("startBtn");
 const stopBtn = document.getElementById("stopBtn");
 
@@ -6,14 +11,35 @@ const messageText = document.getElementById("message");
 const levelBar = document.getElementById("levelBar");
 const levelValue = document.getElementById("levelValue");
 
+// Pitch display
 const noteDisplay = document.getElementById("noteDisplay");
 const frequencyDisplay = document.getElementById("frequencyDisplay");
 const centsDisplay = document.getElementById("centsDisplay");
 const confidenceDisplay = document.getElementById("confidenceDisplay");
+
+// Note history
 const noteHistoryElement = document.getElementById("noteHistory");
 const historyCountElement = document.getElementById("historyCount");
 const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
+// Audio upload controls
+const audioFileInput = document.getElementById("audioFile");
+const uploadBtn = document.getElementById("uploadBtn");
+const selectedFileText = document.getElementById("selectedFile");
+const uploadStatus = document.getElementById("uploadStatus");
+const uploadProgress = document.getElementById("uploadProgress");
+const uploadResult = document.getElementById("uploadResult");
+
+const originalFilename = document.getElementById("originalFilename");
+const storedFilename = document.getElementById("storedFilename");
+const fileSizeDisplay = document.getElementById("fileSize");
+const fileFormatDisplay = document.getElementById("fileFormat");
+
+// ==========================================
+// GLOBAL VARIABLES
+// ==========================================
+
+// Note history
 let noteHistory = [];
 let currentNote = null;
 let lastNoteDetectedAt = 0;
@@ -21,12 +47,111 @@ let lastNoteDetectedAt = 0;
 const MAX_HISTORY = 30;
 const NOTE_RELEASE_MS = 250;
 
+// Microphone audio processing
 let audioContext = null;
 let analyser = null;
 let microphone = null;
 let mediaStream = null;
 let animationId = null;
 let lastAnalysisTime = 0;
+
+// Backend configuration
+const BACKEND_URL = "http://localhost:8001";
+const MAX_FILE_SIZE = 50 * 1024 * 1024;
+
+// ==========================================
+// AUDIO FILE UPLOAD
+// ==========================================
+
+// Display the selected filename
+audioFileInput.addEventListener("change", () => {
+  const file = audioFileInput.files[0];
+
+  uploadResult.classList.add("hidden");
+  uploadProgress.style.width = "0%";
+
+  if (!file) {
+    selectedFileText.textContent = "No file selected";
+    uploadStatus.textContent = "Select an audio file to begin.";
+    return;
+  }
+
+  selectedFileText.textContent = `Selected: ${file.name}`;
+  uploadStatus.textContent = "Ready to upload.";
+});
+
+// Upload the selected audio file
+async function uploadAudio() {
+  const file = audioFileInput.files[0];
+
+  if (!file) {
+    uploadStatus.textContent = "Please select an audio file first.";
+    return;
+  }
+
+  // Validate file extension
+  const extension = file.name.split(".").pop().toLowerCase();
+
+  if (!["mp3", "wav"].includes(extension)) {
+    uploadStatus.textContent = "Only MP3 and WAV files are supported.";
+    return;
+  }
+
+  // Validate file size
+  if (file.size > MAX_FILE_SIZE) {
+    uploadStatus.textContent = "File exceeds the 50 MB limit.";
+    return;
+  }
+
+  const formData = new FormData();
+
+  // The field name must match the FastAPI parameter: file
+  formData.append("file", file);
+
+  uploadBtn.disabled = true;
+  uploadStatus.textContent = "Uploading audio...";
+  uploadProgress.style.width = "0%";
+  uploadResult.classList.add("hidden");
+
+  try {
+    const response = await fetch(`${BACKEND_URL}/upload-audio`, {
+      method: "POST",
+      body: formData,
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.detail || "Audio upload failed.");
+    }
+
+    // Display successful upload information
+    uploadStatus.textContent = result.message;
+
+    originalFilename.textContent = result.original_filename;
+    storedFilename.textContent = result.stored_filename;
+    fileSizeDisplay.textContent = `${(result.file_size_bytes / 1024).toFixed(2)} KB`;
+    fileFormatDisplay.textContent = result.format;
+
+    uploadProgress.style.width = "100%";
+    uploadResult.classList.remove("hidden");
+
+    console.log("Upload response:", result);
+  } catch (error) {
+    console.error("Upload error:", error);
+
+    uploadStatus.textContent = `Upload failed: ${error.message}`;
+    uploadProgress.style.width = "0%";
+  } finally {
+    uploadBtn.disabled = false;
+  }
+}
+
+uploadBtn.addEventListener("click", uploadAudio);
+
+// ==========================================
+// NOTE HISTORY
+// ==========================================
 
 function addNoteToHistory(note, frequency) {
   const entry = {
@@ -37,7 +162,6 @@ function addNoteToHistory(note, frequency) {
 
   noteHistory.push(entry);
 
-  // Keep only the most recent 30 notes
   if (noteHistory.length > MAX_HISTORY) {
     noteHistory.shift();
   }
@@ -52,11 +176,9 @@ function renderNoteHistory() {
 
   if (noteHistory.length === 0) {
     noteHistoryElement.innerHTML = "<li>No notes detected yet</li>";
-
     return;
   }
 
-  // Display newest note first
   const reversedHistory = [...noteHistory].reverse();
 
   reversedHistory.forEach((entry) => {
@@ -75,6 +197,10 @@ function clearNoteHistory() {
 
   renderNoteHistory();
 }
+
+// ==========================================
+// MICROPHONE INPUT
+// ==========================================
 
 async function startMicrophone() {
   try {
@@ -123,9 +249,10 @@ async function startMicrophone() {
       const percentage = Math.min(rms * 1000, 100);
 
       levelBar.style.width = percentage + "%";
+
       levelValue.textContent = `${percentage.toFixed(2)}% | ${db.toFixed(1)} dBFS`;
 
-      // Analyse pitch approximately every 80 milliseconds
+      // Analyse pitch every 80 milliseconds
       if (timestamp - lastAnalysisTime >= 80) {
         lastAnalysisTime = timestamp;
 
@@ -134,10 +261,8 @@ async function startMicrophone() {
         if (pitchResult) {
           const note = frequencyToNote(pitchResult.frequency);
 
-          // Update the last time a valid note was detected
           lastNoteDetectedAt = timestamp;
 
-          // Add a note only when the detected note changes
           if (note.name !== currentNote) {
             currentNote = note.name;
 
@@ -154,9 +279,6 @@ async function startMicrophone() {
 
           messageText.textContent = "Note detected";
         } else {
-          // Don't immediately reset the note.
-          // Wait briefly for the string to stop ringing.
-
           if (timestamp - lastNoteDetectedAt > NOTE_RELEASE_MS) {
             currentNote = null;
 
@@ -181,6 +303,10 @@ async function startMicrophone() {
     messageText.textContent = error.name + ": " + error.message;
   }
 }
+
+// ==========================================
+// STOP MICROPHONE
+// ==========================================
 
 async function stopMicrophone() {
   if (animationId !== null) {
@@ -219,6 +345,10 @@ async function stopMicrophone() {
   startBtn.disabled = false;
   stopBtn.disabled = true;
 }
+
+// ==========================================
+// EVENT LISTENERS
+// ==========================================
 
 startBtn.addEventListener("click", startMicrophone);
 stopBtn.addEventListener("click", stopMicrophone);
